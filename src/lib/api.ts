@@ -24,8 +24,9 @@ async function request(path: string, options: RequestOptions = {}): Promise<any>
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers,
-    body: body ? (isForm ? (body as BodyInit) : JSON.stringify(body)) : undefined,
+    body: body ? (isForm ? (body as BodyInit) : JSON.stringify(body)) : null,
   });
+
 
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
