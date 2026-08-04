@@ -12,4 +12,17 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    server: {
+      // Proxy /api/* to the FastAPI backend during development, mirroring the
+      // original frontend setup. In production set VITE_API_BASE instead.
+      proxy: {
+        "/api": {
+          target: process.env["API_PROXY_TARGET"] || "http://127.0.0.1:8000",
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/api/, ""),
+        },
+      },
+    },
+  },
 });
