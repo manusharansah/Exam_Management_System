@@ -6,7 +6,7 @@ invigilator allocation, student registration, admit cards, mark entry,
 result publication, grade calculation, notifications, performance reports,
 and academic transcripts.
 
-Built as the Lab 1 project for **Software Engineering**, Institute of
+Built as the Lab project for **Software Engineering**, Institute of
 Engineering, Advanced College of Engineering and Management (Tribhuvan
 University), based on the accompanying Software Requirement Specification,
 use-case diagram, and class diagram.
