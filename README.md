@@ -50,8 +50,13 @@ uniqueness constraints to prevent duplicate/overwritten records (NR-3).
 | Database | SQLite (file-based, zero setup) |
 | Auth | JWT (python-jose) + bcrypt password hashing |
 | PDF generation | ReportLab (admit cards, transcripts) |
-| Frontend | React 18, React Router, Vite |
-| Styling | Hand-written CSS design system (no framework) |
+| Frontend | React 19 + TypeScript, **TanStack Start** (SSR) on **TanStack Router** |
+| Bundler / dev server | Vite 8, via `@lovable.dev/vite-tanstack-config` |
+| UI components | shadcn/ui (Radix primitives) + `class-variance-authority` |
+| Styling | Tailwind CSS v4 (CSS-based config, no `tailwind.config.*` file) |
+| Data/forms | TanStack Query, React Hook Form + Zod |
+| Build/deploy target | Nitro (defaults to Cloudflare, see note below) |
+| Package manager | npm |
 
 > **A note on Python version:** this project is pinned and tested against
 > **Python 3.12**. `SQLAlchemy==2.0.30` and `passlib`/`bcrypt==4.0.1` (both
@@ -93,16 +98,62 @@ ems/
 │   └── requirements.txt
 │
 └── frontend/
-    ├── src/
-    │   ├── api.js                 # fetch wrapper for the backend API
-    │   ├── context/AuthContext.jsx
-    │   ├── components/            # Layout, NotificationBell, ProtectedRoute, StatusBadge
-    │   └── pages/
-    │       ├── Login.jsx, Register.jsx
-    │       ├── admin/     # Schedules, Halls, Results, Grading, Reports, Users
-    │       ├── faculty/   # Invigilations, Enter Marks
-    │       └── student/   # Exams & Admit Cards, Results & Transcript
-    └── package.json
+    ├── AGENTS.md
+    ├── components.json           # shadcn/ui config
+    ├── eslint.config.js
+    ├── package.json
+    ├── tsconfig.json
+    ├── vite.config.ts
+    ├── public/
+    │   ├── favicon.ico
+    │   └── robots.txt
+    └── src/
+        ├── router.tsx             # TanStack Router instance
+        ├── routeTree.gen.ts       # auto-generated route tree (do not edit)
+        ├── server.ts              # SSR entry — wraps @tanstack/react-start/server-entry,
+        │                          # normalizes h3-swallowed 500s into a rendered error page
+        ├── start.ts               # createStart(): error + CSRF middleware for server functions
+        ├── styles.css             # Tailwind v4 entrypoint (@theme inline design tokens:
+        │                          # Space Grotesk/DM Sans/JetBrains Mono, oklch color tokens)
+        ├── routes/                # file-based routes
+        │   ├── __root.tsx
+        │   ├── index.tsx
+        │   ├── login.tsx
+        │   ├── register.tsx
+        │   ├── admin.tsx
+        │   ├── faculty.tsx
+        │   └── student.tsx
+        ├── context/
+        │   └── AuthContext.tsx
+        ├── components/
+        │   ├── AppShell.tsx
+        │   ├── NotificationBell.tsx
+        │   ├── RequireRole.tsx
+        │   ├── kit.tsx
+        │   └── ui/                # shadcn/ui primitives (button, dialog, table, ...)
+        ├── features/              # role-scoped feature modules (replaces old pages/)
+        │   ├── admin/
+        │   │   ├── OverviewTab.tsx
+        │   │   ├── SchedulesTab.tsx
+        │   │   ├── HallsTab.tsx
+        │   │   ├── ResultsTab.tsx
+        │   │   ├── GradeScaleTab.tsx
+        │   │   ├── ReportsTab.tsx
+        │   │   └── UsersTab.tsx
+        │   ├── faculty/
+        │   │   ├── InvigilationsTab.tsx
+        │   │   └── EnterMarksTab.tsx
+        │   └── student/
+        │       ├── ExamsTab.tsx
+        │       └── MyResultsTab.tsx
+        ├── hooks/
+        │   └── use-mobile.tsx
+        └── lib/
+            ├── api.ts             # typed fetch wrapper for the backend API
+            ├── error-capture.ts
+            ├── error-page.ts
+            ├── lovable-error-reporting.ts
+            └── utils.ts
 ```
 
 ---
@@ -112,7 +163,7 @@ ems/
 ### Prerequisites
 
 - **Python 3.12** (recommended — see the version note above)
-- **Node.js 18+** and npm
+- **Node.js 18+** and **npm**
 - No external database needed — SQLite is file-based and requires zero setup
 
 ### 1. Backend (FastAPI)
@@ -157,27 +208,50 @@ server is running.
 | Faculty | `faculty@ems.edu` | `faculty123` |
 | Student | `student@ems.edu` | `student123` |
 
-### 2. Frontend (React + Vite)
+### 2. Frontend (React + TypeScript + TanStack Start)
 
 ```bash
 cd frontend
 npm install
-npm run dev                     # runs on http://127.0.0.1:5173
+npm run dev
 ```
 
-The Vite dev server proxies `/api/*` requests to the backend on port 8000
-(see `vite.config.js`), so no manual CORS configuration is needed for local
-development. Log in with any of the demo accounts above.
+This starts the Vite dev server for the TanStack Start app (port is
+assigned by Vite/the sandbox config — check your terminal output for the
+exact URL). In dev, requests to `/api/*` are automatically proxied to the
+FastAPI backend at `http://127.0.0.1:8000` (see the `proxy` block in
+`vite.config.ts`); override the target with the `API_PROXY_TARGET` env var
+if your backend runs elsewhere. Log in with any of the demo accounts above
+— the JWT is stored in `localStorage` under the key `ems_token`.
 
-### 3. Production build
+Other available scripts:
+
+```bash
+npm run build       # production build (client + SSR server bundle, via Nitro)
+npm run build:dev    # production build in development mode (unminified, for debugging)
+npm run preview      # locally preview the production build
+npm run lint         # eslint .
+npm run format       # prettier --write .
+```
+
+### 3. Production build & deploy
 
 ```bash
 cd frontend
-npm run build      # outputs static assets to frontend/dist
+npm run build
 ```
 
-Serve `frontend/dist` with any static file host, and point
-`VITE_API_BASE` (build-time env var) at your deployed backend URL.
+This is an SSR app: the build produces both the client bundle and a server
+bundle via **Nitro**, whose target defaults to **Cloudflare** (per the
+`tanstackStart.server.entry: "server"` config in `vite.config.ts`, which
+points Nitro at `src/server.ts` as the SSR entry). Deploy the built server
+bundle to your target platform rather than serving a static folder; if you
+need a different deploy target than Cloudflare, set Nitro's `preset` option
+in the Vite config accordingly.
+
+In production, point the frontend at your deployed backend by setting the
+`VITE_API_BASE` build-time env var (the app falls back to `/api` — i.e. the
+dev proxy path — if it's unset).
 
 ---
 
@@ -216,6 +290,26 @@ it between two interpreter versions. There's no reliable partial fix —
 delete the venv (`rm -rf venv`) and recreate it with an explicit
 `python3.12` path as shown above.
 
+**Frontend: `routeTree.gen.ts` is out of date or routes aren't picked up.**
+This file is auto-generated by `@tanstack/router-plugin` from the contents
+of `src/routes/`. Do not hand-edit it — stop the dev server, add or change
+route files, and restart `npm run dev` to regenerate it automatically.
+
+**Frontend: adding Vite plugins manually causes duplicate-plugin errors.**
+`vite.config.ts` uses `@lovable.dev/vite-tanstack-config`, which already
+wires up TanStack devtools, `tanstackStart`, `@vitejs/plugin-react`,
+`@tailwindcss/vite`, `vite-tsconfig-paths`, and Nitro. Don't add any of
+these again in `vite.config.ts` — pass extra config through the `vite: {}`
+key of `defineConfig()` instead.
+
+**Frontend: SSR requests return a generic 500 error page instead of a
+stack trace.**
+`src/server.ts` catches unhandled errors (including ones h3 silently
+converts into a JSON `{"unhandled":true}` 500 response) and renders a
+generic error page in their place. Check the server logs (`console.error`
+output) for the real error — it's logged there before the generic page is
+returned to the client.
+
 ---
 
 ## Design notes & assumptions
@@ -234,6 +328,13 @@ delete the venv (`rm -rf venv`) and recreate it with an explicit
   swap in an SMTP/email provider call for production use.
 - **Single-institution scope (C-4)**: as in the SRS, this version supports
   one institution/campus; multi-tenant support is a future enhancement.
+- **Frontend framework**: TanStack Start (SSR) on TanStack Router, with
+  shadcn/ui (Radix + `class-variance-authority`) and Tailwind CSS v4 for
+  styling, and TanStack Query for server-state fetching.
+- **Design system**: "Slate & Steel" palette using oklch color tokens,
+  Space Grotesk for headings, DM Sans for body text, and JetBrains Mono
+  for monospace — defined in `src/styles.css`. Never hardcode colors in
+  components; use the semantic tokens.
 
 ---
 
