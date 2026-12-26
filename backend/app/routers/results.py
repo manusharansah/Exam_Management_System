@@ -39,6 +39,8 @@ def submit_marks(
     schedule = db.query(models.ExamSchedule).filter(models.ExamSchedule.id == payload.schedule_id).first()
     if not schedule:
         raise HTTPException(status_code=404, detail="Examination schedule not found.")
+    if current_user.role == "faculty" and not any(i.faculty_id == current_user.id for i in schedule.invigilations):
+        raise HTTPException(status_code=403, detail="You are not assigned to this examination.")
 
     existing = (
         db.query(models.Result)

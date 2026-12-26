@@ -37,7 +37,7 @@ The system implements three roles — **Admin**, **Faculty**, and
 | R-5 | Assign invigilators with double-booking prevention | Admin |
 | R-6 | Student self-registration for published exams | Student |
 | R-7 | Downloadable PDF admit card (hall, seat, timetable) | Student |
-| R-8 | Mark entry with full-marks validation | Faculty |
+| R-8 | Mark entry with full-marks validation (faculty: exams they are assigned to) | Faculty |
 | R-9 | Review, approve, and publish results | Admin |
 | R-10 | Automatic grade / grade-point calculation from a configurable scale | System |
 | R-11 | In-app notifications on schedule publication, invigilator assignment, and result release | All |

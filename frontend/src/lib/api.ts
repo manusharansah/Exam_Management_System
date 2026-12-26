@@ -58,6 +58,9 @@ export const api = {
   // Users
   listUsers: (role?: string) => request(`/users${role ? `?role=${role}` : ""}`),
 
+  setUserRole: (id: string, role: string) =>
+    request(`/users/${id}/role`, { method: "PATCH", body: { role } }),
+
   // Schedules
   listSchedules: () => request("/schedules"),
   createSchedule: (payload: any) => request("/schedules", { method: "POST", body: payload }),

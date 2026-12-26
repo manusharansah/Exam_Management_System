@@ -36,6 +36,8 @@ def assign_role(
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+    if user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot change your own role.")
     user.role = payload.role
     db.commit()
     db.refresh(user)

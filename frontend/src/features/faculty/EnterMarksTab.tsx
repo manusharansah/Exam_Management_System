@@ -28,7 +28,13 @@ export default function EnterMarksTab() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api.listSchedules().then(setSchedules).catch((e) => setError(e.message));
+    // Marks can only be submitted for exams this faculty member is assigned to.
+    Promise.all([api.listSchedules(), api.myInvigilations()])
+      .then(([all, mine]) => {
+        const assigned = new Set(mine.map((i: { schedule_id: string }) => i.schedule_id));
+        setSchedules(all.filter((s: { id: string }) => assigned.has(s.id)));
+      })
+      .catch((e) => setError(e.message));
     api.listUsers("student").then(setStudents).catch(() => {});
   }, []);
 
