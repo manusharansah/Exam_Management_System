@@ -6,6 +6,16 @@ invigilator allocation, student registration, admit cards, mark entry,
 result publication, grade calculation, notifications, performance reports,
 and academic transcripts.
 
+## Screenshots
+
+Demo data created by `seed.py`.
+
+| Admin | Student |
+|---|---|
+| ![Admin overview](docs/screenshots/admin.png) | ![Student exams](docs/screenshots/student.png) |
+
+![Login](docs/screenshots/login.png)
+
 Built as the Lab project for **Software Engineering**, Institute of
 Engineering, Advanced College of Engineering and Management (Tribhuvan
 University), based on the accompanying Software Requirement Specification,
@@ -73,134 +83,38 @@ uniqueness constraints to prevent duplicate/overwritten records (NR-3).
 ## Project structure
 
 ```
-ems/
-├── backend/
-│   ├── app/
-│   │   ├── main.py          # FastAPI app + router registration
-│   │   ├── database.py      # SQLAlchemy engine/session (SQLite)
-│   │   ├── models.py        # ORM models (matches the class diagram)
-│   │   ├── schemas.py       # Pydantic request/response schemas
-│   │   ├── auth.py          # JWT issuing, hashing, RBAC dependencies
-│   │   ├── utils.py         # Notification + grade calculation helpers
-│   │   └── routers/
-│   │       ├── auth.py            # R-1, R-2
-│   │       ├── users.py           # R-15
-│   │       ├── schedules.py       # R-3, R-14
-│   │       ├── halls.py           # R-4
-│   │       ├── invigilations.py   # R-5
-│   │       ├── registrations.py   # R-6
-│   │       ├── admit_cards.py     # R-7
-│   │       ├── results.py         # R-8, R-9, R-10
-│   │       ├── notifications.py   # R-11
-│   │       ├── reports.py         # R-12
-│   │       └── transcripts.py     # R-13
-│   ├── seed.py               # demo data (admin/faculty/student + sample exam)
-│   └── requirements.txt
-│
-└── frontend/
-    ├── AGENTS.md
-    ├── components.json           # shadcn/ui config
-    ├── eslint.config.js
-    ├── package.json
-    ├── tsconfig.json
-    ├── vite.config.ts
-    ├── public/
-    │   ├── favicon.ico
-    │   └── robots.txt
-    └── src/
-        ├── router.tsx             # TanStack Router instance
-        ├── routeTree.gen.ts       # auto-generated route tree (do not edit)
-        ├── server.ts              # SSR entry — wraps @tanstack/react-start/server-entry,
-        │                          # normalizes h3-swallowed 500s into a rendered error page
-        ├── start.ts               # createStart(): error + CSRF middleware for server functions
-        ├── styles.css             # Tailwind v4 entrypoint (@theme inline design tokens:
-        │                          # Space Grotesk/DM Sans/JetBrains Mono, oklch color tokens)
-        ├── routes/                # file-based routes
-        │   ├── __root.tsx
-        │   ├── index.tsx
-        │   ├── login.tsx
-        │   ├── register.tsx
-        │   ├── admin.tsx
-        │   ├── faculty.tsx
-        │   └── student.tsx
-        ├── context/
-        │   └── AuthContext.tsx
-        ├── components/
-        │   ├── AppShell.tsx
-        │   ├── NotificationBell.tsx
-        │   ├── RequireRole.tsx
-        │   ├── kit.tsx
-        │   └── ui/                # shadcn/ui primitives (button, dialog, table, ...)
-        ├── features/              # role-scoped feature modules (replaces old pages/)
-        │   ├── admin/
-        │   │   ├── OverviewTab.tsx
-        │   │   ├── SchedulesTab.tsx
-        │   │   ├── HallsTab.tsx
-        │   │   ├── ResultsTab.tsx
-        │   │   ├── GradeScaleTab.tsx
-        │   │   ├── ReportsTab.tsx
-        │   │   └── UsersTab.tsx
-        │   ├── faculty/
-        │   │   ├── InvigilationsTab.tsx
-        │   │   └── EnterMarksTab.tsx
-        │   └── student/
-        │       ├── ExamsTab.tsx
-        │       └── MyResultsTab.tsx
-        ├── hooks/
-        │   └── use-mobile.tsx
-        └── lib/
-            ├── api.ts             # typed fetch wrapper for the backend API
-            ├── error-capture.ts
-            ├── error-page.ts
-            ├── lovable-error-reporting.ts
-            └── utils.ts
+backend/
+  app/            FastAPI app: models, schemas, auth and one router per feature
+  seed.py         demo users, hall, grade scale and one published exam
+  requirements.txt
+frontend/
+  src/routes/     login, register and the admin, faculty and student dashboards
+  src/features/   tabs for each role
+  src/lib/api.ts  API client
 ```
 
----
+## Run it locally
 
-## Getting started
-
-### Prerequisites
-
-- **Python 3.12** (recommended — see the version note above)
-- **Node.js 18+** and **npm**
-- No external database needed — SQLite is file-based and requires zero setup
-
-### 1. Backend (FastAPI)
-
-If you have multiple Python versions installed, create the virtual
-environment with an **explicit path** to Python 3.12 rather than plain
-`python3`, to avoid your shell silently picking up the wrong interpreter:
+Needs Python 3.12 and Node.js (checked with Node 24).
 
 ```bash
 cd backend
-
-# macOS (Homebrew) example — adjust the path to match your system:
-# find yours with: ls /opt/homebrew/Cellar/python@3.12/*/bin/
-/opt/homebrew/Cellar/python@3.12/*/bin/python3.12 -m venv venv
-
-# Linux / generic:
-# python3.12 -m venv venv
-
-# Windows:
-# py -3.12 -m venv venv
-
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-# Sanity check — should print 3.12.x:
-python -c "import sys; print(sys.version)"
-
-pip install --upgrade pip
+python3.12 -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-python seed.py                  # creates demo accounts + a sample published exam
-uvicorn app.main:app --reload   # runs on http://127.0.0.1:8000
+python seed.py
+uvicorn app.main:app --reload      # API on http://127.0.0.1:8000, docs at /docs
 ```
 
-Interactive API docs are available at `http://127.0.0.1:8000/docs` once the
-server is running.
+```bash
+cd frontend
+npm install                        # package-lock.json is out of date, so `npm ci` fails
+npm run dev
+```
 
-**Demo accounts created by `seed.py`:**
+The dev server proxies `/api` to the backend. Environment variables:
+`API_PROXY_TARGET` (dev proxy target) and `VITE_API_BASE` (API URL for builds).
+
+Demo accounts, for local use only:
 
 | Role | Email | Password |
 |---|---|---|
@@ -208,109 +122,10 @@ server is running.
 | Faculty | `faculty@ems.edu` | `faculty123` |
 | Student | `student@ems.edu` | `student123` |
 
-### 2. Frontend (React + TypeScript + TanStack Start)
+## Status
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-This starts the Vite dev server for the TanStack Start app (port is
-assigned by Vite/the sandbox config — check your terminal output for the
-exact URL). In dev, requests to `/api/*` are automatically proxied to the
-FastAPI backend at `http://127.0.0.1:8000` (see the `proxy` block in
-`vite.config.ts`); override the target with the `API_PROXY_TARGET` env var
-if your backend runs elsewhere. Log in with any of the demo accounts above
-— the JWT is stored in `localStorage` under the key `ems_token`.
-
-Other available scripts:
-
-```bash
-npm run build       # production build (client + SSR server bundle, via Nitro)
-npm run build:dev    # production build in development mode (unminified, for debugging)
-npm run preview      # locally preview the production build
-npm run lint         # eslint .
-npm run format       # prettier --write .
-```
-
-### 3. Production build & deploy
-
-```bash
-cd frontend
-npm run build
-```
-
-This is an SSR app: the build produces both the client bundle and a server
-bundle via **Nitro**, whose target defaults to **Cloudflare** (per the
-`tanstackStart.server.entry: "server"` config in `vite.config.ts`, which
-points Nitro at `src/server.ts` as the SSR entry). Deploy the built server
-bundle to your target platform rather than serving a static folder; if you
-need a different deploy target than Cloudflare, set Nitro's `preset` option
-in the Vite config accordingly.
-
-In production, point the frontend at your deployed backend by setting the
-`VITE_API_BASE` build-time env var (the app falls back to `/api` — i.e. the
-dev proxy path — if it's unset).
-
----
-
-## Troubleshooting
-
-**`which python` / `which pip` inside an activated venv points outside the
-`venv/` folder, or packages seem to install but don't take effect.**
-Your shell has cached an older path to a global Python from before the venv
-was created or recreated. Run `hash -r` to clear zsh/bash's command cache,
-then re-check with `which python`, `which pip`, and `which uvicorn` — all
-three should point inside `backend/venv/bin/`. If `uvicorn` still resolves
-elsewhere, run it as a module so it's forced through the active venv's
-interpreter: `python -m uvicorn app.main:app --reload`.
-
-**`TypeError: Can't replace canonical symbol for '__firstlineno__' with new
-int value ...` on startup.**
-This is a known incompatibility between `SQLAlchemy==2.0.30` and early
-Python 3.13 builds. Either recreate your venv with Python 3.12 (recommended,
-see above), or upgrade SQLAlchemy: `pip install --upgrade "sqlalchemy>=2.0.36,<2.1"`
-and update the pin in `requirements.txt` to match.
-
-**`AttributeError: module 'bcrypt' has no attribute '__about__'` or
-`ValueError: password cannot be longer than 72 bytes` on login.**
-This means `passlib` loaded an incompatible `bcrypt` version — usually
-because a global Python/bcrypt install is shadowing the venv's pinned
-`bcrypt==4.0.1` (see the `hash -r` fix above). If `which uvicorn` correctly
-points into `venv/bin/` and the error persists, force-reinstall the pinned
-version inside the venv: `pip install "bcrypt==4.0.1" --force-reinstall`,
-then confirm with `python -c "import bcrypt; print(bcrypt.__version__)"`.
-
-**A venv created earlier shows two different `site-packages` folders (e.g.
-both `venv/lib/python3.12/site-packages` and `venv/lib/python3.13/site-packages`).**
-This happens if the system's default `python3` changed (e.g. via a Homebrew
-or python.org upgrade) after the venv was first created, silently splitting
-it between two interpreter versions. There's no reliable partial fix —
-delete the venv (`rm -rf venv`) and recreate it with an explicit
-`python3.12` path as shown above.
-
-**Frontend: `routeTree.gen.ts` is out of date or routes aren't picked up.**
-This file is auto-generated by `@tanstack/router-plugin` from the contents
-of `src/routes/`. Do not hand-edit it — stop the dev server, add or change
-route files, and restart `npm run dev` to regenerate it automatically.
-
-**Frontend: adding Vite plugins manually causes duplicate-plugin errors.**
-`vite.config.ts` uses `@lovable.dev/vite-tanstack-config`, which already
-wires up TanStack devtools, `tanstackStart`, `@vitejs/plugin-react`,
-`@tailwindcss/vite`, `vite-tsconfig-paths`, and Nitro. Don't add any of
-these again in `vite.config.ts` — pass extra config through the `vite: {}`
-key of `defineConfig()` instead.
-
-**Frontend: SSR requests return a generic 500 error page instead of a
-stack trace.**
-`src/server.ts` catches unhandled errors (including ones h3 silently
-converts into a JSON `{"unhandled":true}` 500 response) and renders a
-generic error page in their place. Check the server logs (`console.error`
-output) for the real error — it's logged there before the generic page is
-returned to the client.
-
----
+Coursework project. `npm run build` succeeds. `npm run lint` and `tsc --noEmit`
+currently report errors. Deployment is not covered or verified here.
 
 ## Design notes & assumptions
 
@@ -336,9 +151,6 @@ returned to the client.
   for monospace — defined in `src/styles.css`. Never hardcode colors in
   components; use the semantic tokens.
 
----
+## Credits
 
-## License
-
-Submitted as academic coursework for Software Engineering, Institute of
-Engineering, Tribhuvan University. Free to reuse for learning purposes.
+The frontend was generated and iterated with [Lovable](https://lovable.dev).
