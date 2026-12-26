@@ -31,7 +31,7 @@ The system implements three roles — **Admin**, **Faculty**, and
 
 | Requirement | Feature | Role |
 |---|---|---|
-| R-1, R-2 | Registration & login (JWT session) | All |
+| R-1, R-2 | Student self-registration & login (JWT session); admins grant other roles | All |
 | R-3, R-14 | Create, conflict-check, and publish exam schedules | Admin |
 | R-4 | Allocate examination halls with capacity/booking checks | Admin |
 | R-5 | Assign invigilators with double-booking prevention | Admin |
@@ -112,7 +112,7 @@ npm run dev
 ```
 
 The dev server proxies `/api` to the backend. Environment variables:
-`API_PROXY_TARGET` (dev proxy target) and `VITE_API_BASE` (API URL for builds).
+`EMS_SECRET_KEY` (token signing key; set it anywhere but local development), `API_PROXY_TARGET` (dev proxy target) and `VITE_API_BASE` (API URL for builds).
 
 Demo accounts, for local use only:
 

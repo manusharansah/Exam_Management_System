@@ -1,6 +1,7 @@
 """Password hashing, JWT issuing/validation, and role-based access control
 dependencies (implements R-2 Login/Session Management and R-15 RBAC)."""
 import os
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional, List
 
@@ -13,7 +14,9 @@ from sqlalchemy.orm import Session
 from . import models
 from .database import get_db
 
-SECRET_KEY = os.environ.get("EMS_SECRET_KEY", "dev-secret-key-change-in-production")
+# Without EMS_SECRET_KEY a random key is used: logins end when the server
+# restarts, and several worker processes will not accept each other's tokens.
+SECRET_KEY = os.environ.get("EMS_SECRET_KEY") or secrets.token_urlsafe(48)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 12  # 12 hours
 

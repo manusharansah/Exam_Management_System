@@ -11,11 +11,15 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/register", response_model=schemas.UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
+    # Faculty and admin roles are granted by an admin (PATCH /users/{id}/role).
+    if payload.role != "student":
+        raise HTTPException(status_code=403, detail="Only student accounts can be self-registered.")
+
     existing = db.query(models.User).filter(models.User.email == payload.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="An account with this email already exists.")
 
-    if payload.role == "student" and not payload.roll_number:
+    if not payload.roll_number:
         raise HTTPException(status_code=400, detail="Roll number is required for student accounts.")
 
     user = models.User(
