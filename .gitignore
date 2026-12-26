@@ -1,1 +1,15 @@
+# dependencies and build output
 **/node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.output/
+dist/
+
+# local data and OS files
+backend/*.db
+.DS_Store
+.env
+.env.*
+!.env.example
